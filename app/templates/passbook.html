@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Passbook – {{ user.full_name }}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #f1f5f9; padding: 2rem; }
+
+    .passbook {
+      max-width: 800px; margin: 0 auto;
+      background: #fff; border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,.1); overflow: hidden;
+    }
+
+    /* Header */
+    .pb-header {
+      background: linear-gradient(135deg, #1a56db, #1e3a8a);
+      color: #fff; padding: 2rem;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pb-bank { font-size: 1.5rem; font-weight: 700; }
+    .pb-bank span { font-size: .9rem; font-weight: 400; opacity: .8; display: block; }
+    .pb-logo { font-size: 3rem; }
+
+    /* Account Info */
+    .pb-info {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 0; border-bottom: 2px solid #e2e8f0;
+    }
+    .pb-info-item {
+      padding: 1rem 1.5rem; border-right: 1px solid #e2e8f0;
+    }
+    .pb-info-item:last-child { border-right: none; }
+    .pb-info-label { font-size: .75rem; color: #64748b; text-transform: uppercase; letter-spacing: .05em; margin-bottom: .25rem; }
+    .pb-info-value { font-size: .95rem; font-weight: 700; color: #1e293b; }
+
+    /* Balance Banner */
+    .pb-balance {
+      background: #f0fdf4; border-bottom: 2px solid #e2e8f0;
+      padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
+    }
+    .pb-balance-label { font-size: .85rem; color: #64748b; }
+    .pb-balance-amount { font-size: 1.6rem; font-weight: 700; color: #16a34a; }
+
+    /* Transactions */
+    .pb-tx-title { padding: 1rem 1.5rem; font-size: 1rem; font-weight: 700; color: #1e293b; border-bottom: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; }
+    thead tr { background: #1a56db; color: #fff; }
+    thead th { padding: .65rem 1rem; text-align: left; font-size: .8rem; font-weight: 600; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tbody tr:hover { background: #eff6ff; }
+    tbody td { padding: .6rem 1rem; font-size: .85rem; color: #374151; border-bottom: 1px solid #f1f5f9; }
+    .type-withdraw { color: #dc2626; font-weight: 600; }
+    .type-deposit  { color: #16a34a; font-weight: 600; }
+    .type-transfer { color: #2563eb; font-weight: 600; }
+    .no-tx { text-align: center; padding: 2rem; color: #94a3b8; }
+
+    /* Footer */
+    .pb-footer {
+      background: #f8fafc; padding: 1rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      border-top: 2px solid #e2e8f0; font-size: .8rem; color: #64748b;
+    }
+
+    /* Print/Download buttons — hidden when printing */
+    .pb-actions {
+      max-width: 800px; margin: 1.5rem auto 0;
+      display: flex; gap: 1rem;
+    }
+    .btn {
+      padding: .65rem 1.4rem; border: none; border-radius: 8px;
+      font-size: .9rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-block; text-align: center;
+    }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-outline { background: #fff; border: 1.5px solid #e2e8f0; color: #374151; }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .pb-actions { display: none; }
+      .passbook { box-shadow: none; border-radius: 0; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="pb-actions">
+  <button onclick="window.print()" class="btn btn-primary">🖨️ Print Passbook</button>
+  <button onclick="downloadPDF()" class="btn btn-success">⬇ Download PDF</button>
+  <a href="{{ url_for('atm.dashboard') }}" class="btn btn-outline">← Back</a>
+</div>
+
+<div class="passbook" id="passbook">
+
+  <!-- Header -->
+  <div class="pb-header">
+    <div>
+      <div class="pb-bank">🏧 ATM Banking System
+        <span>Official Account Passbook</span>
+      </div>
+    </div>
+    <div class="pb-logo">📒</div>
+  </div>
+
+  <!-- Account Info -->
+  <div class="pb-info">
+    <div class="pb-info-item">
+      <div class="pb-info-label">Account Holder</div>
+      <div class="pb-info-value">{{ user.full_name }}</div>
+    </div>
+    <div class="pb-info-item">
+      <div class="pb-info-label">Account Number</div>
+      <div class="pb-info-value">{{ user.account_number }}</div>
+    </div>
+    <div class="pb-info-item">
+      <div class="pb-info-label">IFSC Code</div>
+      <div class="pb-info-value">{{ user.ifsc_code }}</div>
+    </div>
+    <div class="pb-info-item">
+      <div class="pb-info-label">Card Number</div>
+      <div class="pb-info-value">**** **** **** {{ user.card_number[-4:] }}</div>
+    </div>
+    <div class="pb-info-item">
+      <div class="pb-info-label">Email</div>
+      <div class="pb-info-value">{{ user.email }}</div>
+    </div>
+    <div class="pb-info-item">
+      <div class="pb-info-label">Phone</div>
+      <div class="pb-info-value">{{ user.phone }}</div>
+    </div>
+  </div>
+
+  <!-- Balance -->
+  <div class="pb-balance">
+    <span class="pb-balance-label">Current Balance</span>
+    <span class="pb-balance-amount">₹{{ "%.2f"|format(user.balance) }}</span>
+  </div>
+
+  <!-- Transactions -->
+  <div class="pb-tx-title">Transaction History</div>
+  {% if transactions %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Date & Time</th>
+        <th>Type</th>
+        <th>Amount (₹)</th>
+        <th>Balance After (₹)</th>
+        <th>Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for tx in transactions %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ tx.created_at.strftime('%d %b %Y  %H:%M') }}</td>
+        <td class="type-{{ tx.type }}">{{ tx.type|capitalize }}</td>
+        <td>{{ "%.2f"|format(tx.amount) }}</td>
+        <td>{{ "%.2f"|format(tx.balance_after) }}</td>
+        <td>{{ tx.note or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="no-tx">No transactions found.</p>
+  {% endif %}
+
+  <!-- Footer -->
+  <div class="pb-footer">
+    <span>Generated on: {{ now }}</span>
+    <span>ATM Banking System — Confidential</span>
+  </div>
+
+</div>
+
+<script>
+function downloadPDF() {
+  window.print();
+}
+</script>
+
+</body>
+</html>

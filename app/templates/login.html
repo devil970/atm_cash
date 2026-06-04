@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <div class="atm-icon"><i class="fa-solid fa-building-columns"></i></div>
+  <h2>ATM Login</h2>
+  <form method="POST">
+    <div class="form-group">
+      <label>Account Number (12 digits) or Card Number (16 digits)</label>
+      <input type="text" name="account_number" maxlength="16" pattern="\d{12}|\d{16}"
+             placeholder="Account or Card Number" required>
+    </div>
+    <div class="form-group">
+      <label>PIN</label>
+      <input type="password" name="pin" maxlength="6" placeholder="Enter PIN" required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">
+      <i class="fa-solid fa-arrow-right-to-bracket"></i> Login
+    </button>
+  </form>
+
+  <div class="forgot-links">
+    <a href="#" onclick="openModal('accountModal')">
+      <i class="fa-solid fa-magnifying-glass"></i> Forgot Account Number?
+    </a>
+    <a href="#" onclick="openModal('pinModal')">
+      <i class="fa-solid fa-lock"></i> Forgot PIN?
+    </a>
+  </div>
+  <p class="auth-link">New user? <a href="{{ url_for('auth.register') }}">Register here</a></p>
+</div>
+
+
+<!-- Forgot Account Number Modal -->
+<div class="modal-overlay" id="accountModal">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('accountModal')">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="modal-icon"><i class="fa-solid fa-magnifying-glass"></i></div>
+    <h3>Forgot Account Number</h3>
+    <p class="modal-sub">Enter your registered details to retrieve your account number.</p>
+
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" id="acc_name" placeholder="Enter your full name">
+    </div>
+    <div class="form-group">
+      <label>Registered Email</label>
+      <input type="email" id="acc_email" placeholder="Enter your email">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="findAccount()">
+      <i class="fa-solid fa-magnifying-glass"></i> Find Account
+    </button>
+
+    <div id="acc_result" class="modal-result" style="display:none"></div>
+  </div>
+</div>
+
+
+<!-- Forgot PIN Modal -->
+<div class="modal-overlay" id="pinModal">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('pinModal')">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <div class="modal-icon"><i class="fa-solid fa-lock"></i></div>
+    <h3>Forgot PIN</h3>
+    <p class="modal-sub">Enter your account number or registered email to view your PIN.</p>
+
+    <div class="form-group">
+      <label>Account Number or Email</label>
+      <input type="text" id="pin_identifier" placeholder="Account number or email">
+    </div>
+    <button class="btn btn-primary btn-full" onclick="findPin()">
+      <i class="fa-solid fa-eye"></i> Show PIN
+    </button>
+
+    <div id="pin_result" class="modal-result" style="display:none"></div>
+  </div>
+</div>
+
+
+<script>
+function openModal(id) {
+  document.getElementById(id).classList.add('active');
+  document.getElementById(id).querySelectorAll('input').forEach(i => i.value = '');
+  const res = document.getElementById(id === 'accountModal' ? 'acc_result' : 'pin_result');
+  res.style.display = 'none';
+  res.innerHTML = '';
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('active');
+  });
+});
+
+async function findAccount() {
+  const name  = document.getElementById('acc_name').value.trim();
+  const email = document.getElementById('acc_email').value.trim();
+  const res   = document.getElementById('acc_result');
+
+  if (!name || !email) {
+    showResult(res, 'error', '<i class="fa-solid fa-triangle-exclamation"></i> Please fill in all fields.');
+    return;
+  }
+
+  try {
+    const data = await fetch('/api/forgot-account', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({full_name: name, email: email})
+    }).then(r => r.json());
+
+    if (data.success) {
+      showResult(res, 'success', `
+        <p><i class="fa-solid fa-circle-check"></i> Account found!</p>
+        <div class="revealed-data">
+          <span class="revealed-label">Account Number</span>
+          <span class="revealed-value">${data.account_number}</span>
+        </div>
+      `);
+    } else {
+      showResult(res, 'error', `<i class="fa-solid fa-circle-xmark"></i> ${data.message}`);
+    }
+  } catch(e) {
+    showResult(res, 'error', '<i class="fa-solid fa-circle-xmark"></i> Server error. Please try again.');
+  }
+}
+
+let pinTimer = null;
+
+async function findPin() {
+  const identifier = document.getElementById('pin_identifier').value.trim();
+  const res        = document.getElementById('pin_result');
+
+  if (!identifier) {
+    showResult(res, 'error', '<i class="fa-solid fa-triangle-exclamation"></i> Please enter your account number or email.');
+    return;
+  }
+
+  try {
+    const data = await fetch('/api/forgot-pin', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({identifier: identifier})
+    }).then(r => r.json());
+
+    if (data.success) {
+      if (pinTimer) clearInterval(pinTimer);
+
+      let secs = 120;
+      showResult(res, 'success', `
+        <p><i class="fa-solid fa-circle-check"></i> PIN retrieved. Hidden in <span id="pinCountdown">2:00</span></p>
+        <div class="revealed-data">
+          <span class="revealed-label">Your PIN</span>
+          <span class="revealed-value" id="pinValue">${data.pin}</span>
+        </div>
+      `);
+
+      pinTimer = setInterval(() => {
+        secs--;
+        const m = Math.floor(secs / 60);
+        const s = String(secs % 60).padStart(2, '0');
+        const cd = document.getElementById('pinCountdown');
+        const pv = document.getElementById('pinValue');
+        if (cd) cd.textContent = `${m}:${s}`;
+        if (secs <= 0) {
+          clearInterval(pinTimer);
+          if (pv) pv.textContent = '------';
+          if (cd) cd.closest('p').innerHTML = '<i class="fa-solid fa-lock"></i> PIN hidden for security.';
+        }
+      }, 1000);
+
+    } else {
+      showResult(res, 'error', `<i class="fa-solid fa-circle-xmark"></i> ${data.message}`);
+    }
+  } catch(e) {
+    showResult(res, 'error', '<i class="fa-solid fa-circle-xmark"></i> Server error. Please try again.');
+  }
+}
+
+function showResult(el, type, html) {
+  el.className = `modal-result result-${type}`;
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+</script>
+{% endblock %}

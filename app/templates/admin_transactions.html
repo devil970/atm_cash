@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}All Transactions{% endblock %}
+{% block content %}
+<div class="history-section">
+  <h2><i class="fa-solid fa-chart-bar"></i> All Transactions</h2>
+  <a href="{{ url_for('admin.panel') }}" class="btn btn-outline" style="margin-bottom:1rem">
+    <i class="fa-solid fa-arrow-left"></i> Back
+  </a>
+  <form method="GET" class="search-form">
+    <input type="text" name="search" placeholder="Search by account number..."
+           value="{{ search }}" maxlength="16">
+    <button type="submit" class="btn btn-primary">
+      <i class="fa-solid fa-magnifying-glass"></i> Search
+    </button>
+    {% if search %}
+      <a href="{{ url_for('admin.all_transactions') }}" class="btn btn-outline">
+        <i class="fa-solid fa-xmark"></i> Clear
+      </a>
+    {% endif %}
+  </form>
+  {% if search %}
+    <p class="search-info">Results for: <strong>{{ search }}</strong> ({{ transactions|length }} found)</p>
+  {% endif %}
+  <table class="tx-table">
+    <thead>
+      <tr><th>#</th><th>User</th><th>Card</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Note</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for tx in transactions %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ tx.full_name }}</td>
+        <td>**** {{ tx.card_number[-4:] }}</td>
+        <td><span class="badge badge-{{ tx.type }}">{{ tx.type|capitalize }}</span></td>
+        <td>&#8377;{{ "%.2f"|format(tx.amount) }}</td>
+        <td>&#8377;{{ "%.2f"|format(tx.balance_after) }}</td>
+        <td>{{ tx.note or '—' }}</td>
+        <td>{{ tx.created_at.strftime('%d %b %Y %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

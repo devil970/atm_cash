@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel{% endblock %}
+{% block content %}
+<div class="admin-panel">
+  <h2><i class="fa-solid fa-shield-halved"></i> Admin Panel</h2>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-num">{{ total_users }}</span>
+      <span class="stat-label"><i class="fa-solid fa-users"></i> Total Users</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">&#8377;{{ "%.2f"|format(total_balance) }}</span>
+      <span class="stat-label"><i class="fa-solid fa-wallet"></i> Total Deposits</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-num">{{ total_tx }}</span>
+      <span class="stat-label"><i class="fa-solid fa-list"></i> Transactions</span>
+    </div>
+    <div class="stat-card">
+      <a href="{{ url_for('admin.all_transactions') }}" class="btn btn-primary">
+        <i class="fa-solid fa-eye"></i> View All Tx
+      </a>
+    </div>
+  </div>
+
+  <h3><i class="fa-solid fa-users-gear"></i> User Management</h3>
+  <form method="GET" class="search-form">
+    <input type="text" name="search" placeholder="Search by account number..."
+           value="{{ search }}" maxlength="16">
+    <button type="submit" class="btn btn-primary">
+      <i class="fa-solid fa-magnifying-glass"></i> Search
+    </button>
+    {% if search %}
+      <a href="{{ url_for('admin.panel') }}" class="btn btn-outline">
+        <i class="fa-solid fa-xmark"></i> Clear
+      </a>
+    {% endif %}
+  </form>
+  {% if search %}
+    <p class="search-info">Results for: <strong>{{ search }}</strong> ({{ users|length }} found)</p>
+  {% endif %}
+  <table class="tx-table">
+    <thead>
+      <tr><th>Name</th><th>Email</th><th>Card</th><th>Balance</th><th>Status</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.full_name }}</td>
+        <td>{{ u.email }}</td>
+        <td>**** {{ u.card_number[-4:] }}</td>
+        <td>&#8377;{{ "%.2f"|format(u.balance) }}</td>
+        <td>
+          {% if u.is_blocked %}
+            <span class="badge badge-withdraw"><i class="fa-solid fa-ban"></i> Blocked</span>
+          {% else %}
+            <span class="badge badge-deposit"><i class="fa-solid fa-circle-check"></i> Active</span>
+          {% endif %}
+        </td>
+        <td class="action-btns">
+          <a href="{{ url_for('admin.block_user', uid=u.id) }}"
+             class="btn btn-sm {% if u.is_blocked %}btn-success{% else %}btn-warning{% endif %}">
+            {% if u.is_blocked %}
+              <i class="fa-solid fa-unlock"></i> Unblock
+            {% else %}
+              <i class="fa-solid fa-ban"></i> Block
+            {% endif %}
+          </a>
+          <a href="{{ url_for('admin.delete_user', uid=u.id) }}"
+             class="btn btn-sm btn-danger"
+             onclick="return confirm('Delete this user?')">
+            <i class="fa-solid fa-trash"></i> Delete
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

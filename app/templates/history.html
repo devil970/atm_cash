@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Transaction History{% endblock %}
+{% block content %}
+<div class="history-section">
+  <h2><i class="fa-solid fa-clock-rotate-left"></i> Transaction History</h2>
+  {% if transactions %}
+  <table class="tx-table">
+    <thead>
+      <tr><th>#</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Note</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+      {% for tx in transactions %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td><span class="badge badge-{{ tx.type }}">{{ tx.type|capitalize }}</span></td>
+        <td>&#8377;{{ "%.2f"|format(tx.amount) }}</td>
+        <td>&#8377;{{ "%.2f"|format(tx.balance_after) }}</td>
+        <td>{{ tx.note or '—' }}</td>
+        <td>{{ tx.created_at.strftime('%d %b %Y %H:%M') }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-msg"><i class="fa-solid fa-inbox"></i> No transactions yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

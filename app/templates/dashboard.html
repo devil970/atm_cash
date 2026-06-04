@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="dashboard">
+  <div class="welcome-card">
+    <h2>Welcome, {{ user.full_name }} <i class="fa-solid fa-hand-wave"></i></h2>
+    <p class="card-num"><i class="fa-solid fa-credit-card"></i> **** **** **** {{ user.card_number[-4:] }}</p>
+    <div class="balance-box">
+      <span class="balance-label">Available Balance</span>
+      <span class="balance-amount">&#8377;{{ "%.2f"|format(user.balance) }}</span>
+    </div>
+  </div>
+
+  <div class="action-grid">
+    <a href="{{ url_for('atm.withdraw') }}" class="action-card withdraw">
+      <span class="action-icon"><i class="fa-solid fa-money-bill-wave"></i></span>
+      <span>Withdraw</span>
+    </a>
+    <a href="{{ url_for('atm.deposit') }}" class="action-card deposit">
+      <span class="action-icon"><i class="fa-solid fa-piggy-bank"></i></span>
+      <span>Deposit</span>
+    </a>
+    <a href="{{ url_for('atm.transfer') }}" class="action-card transfer">
+      <span class="action-icon"><i class="fa-solid fa-right-left"></i></span>
+      <span>Transfer</span>
+    </a>
+    <a href="{{ url_for('atm.history') }}" class="action-card history">
+      <span class="action-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+      <span>History</span>
+    </a>
+    <a href="#" onclick="showATMCard()" class="action-card download-card">
+      <span class="action-icon"><i class="fa-solid fa-credit-card"></i></span>
+      <span>ATM Card</span>
+    </a>
+    <a href="{{ url_for('atm.passbook') }}" class="action-card passbook">
+      <span class="action-icon"><i class="fa-solid fa-book-open"></i></span>
+      <span>Passbook</span>
+    </a>
+  </div>
+
+  {% if recent %}
+  <div class="recent-section">
+    <h3><i class="fa-solid fa-clock-rotate-left"></i> Recent Transactions</h3>
+    <table class="tx-table">
+      <thead>
+        <tr><th>Type</th><th>Amount</th><th>Balance After</th><th>Date</th></tr>
+      </thead>
+      <tbody>
+        {% for tx in recent %}
+        <tr>
+          <td><span class="badge badge-{{ tx.type }}">{{ tx.type|capitalize }}</span></td>
+          <td>&#8377;{{ "%.2f"|format(tx.amount) }}</td>
+          <td>&#8377;{{ "%.2f"|format(tx.balance_after) }}</td>
+          <td>{{ tx.created_at.strftime('%d %b %Y %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ATM Card Modal -->
+<div class="popup-overlay" id="atmCardModal" style="display:none">
+  <div class="popup-card" style="max-width:520px">
+    <h3 style="margin-bottom:1rem"><i class="fa-solid fa-credit-card"></i> Your ATM Card</h3>
+
+    <canvas id="atmCanvas" width="480" height="280" style="width:100%;border-radius:16px"></canvas>
+
+    <div style="display:flex;gap:.75rem;margin-top:1rem">
+      <button onclick="downloadCard()" class="btn btn-primary" style="flex:1">
+        <i class="fa-solid fa-download"></i> Download Card
+      </button>
+      <button onclick="document.getElementById('atmCardModal').style.display='none'" class="btn btn-outline" style="flex:1">
+        <i class="fa-solid fa-xmark"></i> Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+const userData = {
+  name:    "{{ user.full_name }}",
+  card:    "{{ user.card_number }}",
+  expiry:  "{{ user.expiry_date }}",
+  account: "{{ user.account_number }}",
+  ifsc:    "{{ user.ifsc_code }}"
+};
+
+function formatCard(n) {
+  return n.replace(/(\d{4})/g, '$1 ').trim();
+}
+
+function drawCard() {
+  const canvas = document.getElementById('atmCanvas');
+  const ctx    = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0,   '#1a56db');
+  grad.addColorStop(0.5, '#1e40af');
+  grad.addColorStop(1,   '#1e3a8a');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, W, H, 20);
+  ctx.fill();
+
+  const shine = ctx.createLinearGradient(0, 0, W, H);
+  shine.addColorStop(0,   'rgba(255,255,255,0.08)');
+  shine.addColorStop(0.5, 'rgba(255,255,255,0.02)');
+  shine.addColorStop(1,   'rgba(255,255,255,0)');
+  ctx.fillStyle = shine;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, W, H, 20);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(W - 60, H - 60, 120, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(W - 20, H + 20, 100, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.04)';
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px Arial';
+  ctx.fillText('ATM Banking', 30, 45);
+
+  const chipGrad = ctx.createLinearGradient(30, 80, 90, 130);
+  chipGrad.addColorStop(0, '#f0c040');
+  chipGrad.addColorStop(1, '#c8960c');
+  ctx.fillStyle = chipGrad;
+  ctx.beginPath();
+  ctx.roundRect(30, 75, 55, 42, 6);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(57, 75); ctx.lineTo(57, 117); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(30, 96); ctx.lineTo(85, 96);  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 26px Courier New';
+  ctx.fillText(formatCard(userData.card), 30, 170);
+
+  ctx.font = '14px Arial';
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillText('CARD HOLDER', 30, 210);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px Arial';
+  ctx.fillText(userData.name.toUpperCase(), 30, 232);
+
+  ctx.font = '14px Arial';
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.fillText('EXPIRES', 320, 210);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px Arial';
+  ctx.fillText(userData.expiry, 320, 232);
+
+  ctx.font = '12px Arial';
+  ctx.fillStyle = 'rgba(255,255,255,0.6)';
+  ctx.fillText('IFSC: ' + userData.ifsc, 30, 262);
+
+  ctx.font = 'bold italic 28px serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('VISA', W - 80, H - 20);
+}
+
+function showATMCard() {
+  document.getElementById('atmCardModal').style.display = 'flex';
+  setTimeout(drawCard, 50);
+}
+
+function downloadCard() {
+  const canvas = document.getElementById('atmCanvas');
+  const link   = document.createElement('a');
+  link.download = 'ATM_Card_' + userData.card.slice(-4) + '.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
+</script>
+{% endblock %}

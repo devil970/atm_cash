@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Transfer{% endblock %}
+{% block content %}
+<div class="form-card">
+  <h2><i class="fa-solid fa-right-left"></i> Fund Transfer</h2>
+  <p class="balance-info">Balance: <strong>&#8377;{{ "%.2f"|format(user.balance) }}</strong></p>
+  <form method="POST">
+    <div class="form-group">
+      <label>ATM PIN</label>
+      <input type="password" name="pin" maxlength="6" placeholder="Enter your PIN" required>
+    </div>
+    <div class="form-group">
+      <label>Recipient Account Number</label>
+      <input type="text" name="to_account" maxlength="12" pattern="\d{12}"
+             placeholder="12-digit account number" required>
+    </div>
+    <div class="form-group">
+      <label>Amount (&#8377;)</label>
+      <input type="number" name="amount" min="1" step="1"
+             placeholder="Enter amount" required>
+    </div>
+    <button type="submit" class="btn btn-primary btn-full">
+      <i class="fa-solid fa-paper-plane"></i> Transfer
+    </button>
+    <a href="{{ url_for('atm.dashboard') }}" class="btn btn-outline btn-full">
+      <i class="fa-solid fa-arrow-left"></i> Cancel
+    </a>
+  </form>
+</div>
+{% endblock %}
